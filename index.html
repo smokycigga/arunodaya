@@ -16,7 +16,7 @@ const build=()=>`<!doctype html><html lang="en" class="intro-on"><head>${HEAD}<s
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._);t._=setTimeout(()=>t.classList.remove('on'),3800)};
 
 let q='',cat='All',more=12,aq='',af='all',admTab='inv',dirty=false,curRoute=null;
-let backendMode='local',D=[],D_note='';
+let backendMode='local',D=[],D_note='',syncing=location.protocol.startsWith('http');
 const LS_KEY='arunodaya_local_store_v1';
 
 const fmt=d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -84,7 +84,7 @@ const R={
 
 'registered-pharmacists':()=>pg('Registered pharmacists','The licences name the owner and the pharmacist in charge. The licensee reports any change in the qualified staff in charge to the licensing authority within one month.','caduceus','caduceus',['pharmacists'])+`<section><img class="wm wm-sec" src="${IC.wm_apothecary}" alt="" aria-hidden="true"><div class="w"><div class="stack">${ph2()}${ph1()}</div></div></section>`,
 
-'medicines':()=>pg('Medicines',`Stock list kept by the pharmacy. Availability changes during the day, so call ${PH} before you visit. Medicines marked Rx need a valid prescription.`,'capsules','capsules',['Medicines'])+`<section>${S.inv.length?`<img class="wm wm-sec" src="${IC.wm_apothecary}" alt="" aria-hidden="true">`:''}<div class="w">${S.inv.length?`<div class="med-bar"><div class="search-wrap">${SVG.search}<input id="q" type="search" value="${esc(q)}" placeholder="Search a medicine or its composition" aria-label="Search medicines"></div><div class="med-meta"><span id="med-cnt"></span></div></div><div class="tabs">${['All',...new Set(S.inv.map(i=>i.c))].map(c=>`<button type="button" data-c="${esc(c)}" class="${c==cat?'on':''}">${esc(c)}</button>`).join('')}<span class="tab-ind" aria-hidden="true"></span></div><div class="tw"><table><thead><tr><th>Medicine</th><th>Composition</th><th>Category</th><th>Price</th><th>Availability</th></tr></thead><tbody id="grid"></tbody></table></div><p style="margin-top:22px"><button type="button" class="btn g" id="more">Show more</button></p>`:`<div class="empty-card" data-reveal><img class="wm wm-card" src="${IC.wm_apothecary}" alt="" aria-hidden="true"><div class="empty-in">${tile('apothecary','lg-t')}<div><h3>No stock list yet</h3><p class="mu" style="margin-top:8px;max-width:56ch">The pharmacy has not published its stock list. Call ${PH} to ask about a medicine or message on WhatsApp to confirm availability.</p><div class="cta" style="margin-top:20px"><a class="btn" href="tel:${PH}">${SVG.phone}<span>Call ${PH}</span></a><a class="btn g" href="https://wa.me/91${PH}" target="_blank" rel="noopener">${SVG.wa}<span>WhatsApp enquiry</span></a><a class="btn g" href="#license-details"><span>View licence details</span></a></div></div></div></div>`}</div></section>`,
+'medicines':()=>pg('Medicines',`Stock list kept by the pharmacy. Availability changes during the day, so call ${PH} before you visit. Medicines marked Rx need a valid prescription.`,'capsules','capsules',['Medicines'])+`<section>${S.inv.length?`<img class="wm wm-sec" src="${IC.wm_apothecary}" alt="" aria-hidden="true">`:''}<div class="w">${S.inv.length?`<div class="med-bar"><div class="search-wrap">${SVG.search}<input id="q" type="search" value="${esc(q)}" placeholder="Search a medicine or its composition" aria-label="Search medicines"></div><div class="med-meta"><span id="med-cnt"></span></div></div><div class="tabs">${['All',...new Set(S.inv.map(i=>i.c))].map(c=>`<button type="button" data-c="${esc(c)}" class="${c==cat?'on':''}">${esc(c)}</button>`).join('')}<span class="tab-ind" aria-hidden="true"></span></div><div class="tw"><table><thead><tr><th>Medicine</th><th>Composition</th><th>Category</th><th>Price</th><th>Availability</th></tr></thead><tbody id="grid"></tbody></table></div><p style="margin-top:22px"><button type="button" class="btn g" id="more">Show more</button></p>`:syncing?`<div class="empty-card"><div class="empty-in">${tile('capsules','lg-t')}<div><h3>Checking live stock list…</h3><p class="mu" style="margin-top:8px">Fetching the latest medicine inventory from Arunodaya Pharmacy.</p></div></div></div>`:`<div class="empty-card" data-reveal><img class="wm wm-card" src="${IC.wm_apothecary}" alt="" aria-hidden="true"><div class="empty-in">${tile('apothecary','lg-t')}<div><h3>No stock list yet</h3><p class="mu" style="margin-top:8px;max-width:56ch">The pharmacy has not published its stock list. Call ${PH} to ask about a medicine or message on WhatsApp to confirm availability.</p><div class="cta" style="margin-top:20px"><a class="btn" href="tel:${PH}">${SVG.phone}<span>Call ${PH}</span></a><a class="btn g" href="https://wa.me/91${PH}" target="_blank" rel="noopener">${SVG.wa}<span>WhatsApp enquiry</span></a><a class="btn g" href="#license-details"><span>View licence details</span></a></div></div></div></div>`}</div></section>`,
 
 'contact':()=>pg('Contact','Phone, address and opening hours of Arunodaya Pharmacy.','location','location',['Contact'])+`<section><img class="wm wm-sec" src="${IC.wm_clock24}" alt="" aria-hidden="true"><div class="w">${conCard(true)}</div></section>`
 };
@@ -201,25 +201,23 @@ function applyPublicState(d){
 
 let syncedOnce=false;
 async function syncLive(){
-  if(location.protocol.startsWith('http')){
-    try{
+  try{
+    if(location.protocol.startsWith('http')){
       const r=await fetch('/api/inventory',{cache:'no-store'});
       if(r.ok){
         backendMode='api';
         const d=await r.json();
         const ch=applyPublicState(d);
-        if(ch&&curRoute==='medicines'&&!$('#admin-root'))refreshPublicMed();
-        syncedOnce=true;
+        syncing=false;syncedOnce=true;
+        if((ch||!S.inv.length)&&curRoute==='medicines'&&!$('#admin-root'))refreshPublicMed();
         return;
       }
-    }catch{}
-  }
+    }
+  }catch{}
   const loc=readLocalStore();
-  if(loc){
-    const ch=applyPublicState(loc);
-    if(ch&&curRoute==='medicines'&&!$('#admin-root'))refreshPublicMed();
-  }
-  syncedOnce=true;
+  const ch=loc?applyPublicState(loc):false;
+  syncing=false;syncedOnce=true;
+  if((ch||!S.inv.length)&&curRoute==='medicines'&&!$('#admin-root'))refreshPublicMed();
 }
 function refreshPublicMed(){
   const m=$('#main');if(!m)return;
@@ -335,12 +333,12 @@ async function admin(){
   shellMounted=false;
   $('#app').innerHTML=`${adminHeader(false,'loading')}<main><section class="ph"><img class="wm wm-ph" src="${IC.wm_licence}" alt="" aria-hidden="true">${wave('wave-ph')}<div class="w"><div class="ph-row">${tile('licence','lg-t')}<div>${h1('Owner Console',['Console'])}<p class="lead">Checking owner access…</p></div></div></div></section></main>`;
 
-  const auth=await detectAuth();
-  if(auth.mode==='api'){
-    try{
-      const r=await fetch('/api/inventory',{cache:'no-store'});
-      if(r.ok)applyPublicState(await r.json());
-    }catch{}
+  const [auth, invRes]=await Promise.all([
+    detectAuth(),
+    location.protocol.startsWith('http')?fetch('/api/inventory',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null)
+  ]);
+  if(auth.mode==='api'&&invRes){
+    applyPublicState(invRes);
   }else if(auth.mode==='local'){
     const loc=readLocalStore();
     if(loc)applyPublicState(loc);
