@@ -15,7 +15,7 @@ function localStorePath() {
 }
 
 function defaultStore() {
-  return { upd: DEFAULT_UPD, rev: 0, inv: [], revs: [], passHash: null };
+  return { upd: DEFAULT_UPD, updAt: null, rev: 0, inv: [], revs: [], passHash: null };
 }
 
 export async function readStore() {
@@ -148,9 +148,10 @@ export function sanitizeInv(arr) {
     const g = String(item.g || "").trim().slice(0, 180);
     const c = String(item.c || "General").trim().slice(0, 60) || "General";
     const p = Math.round(Math.max(0, Number(item.p) || 0) * 100) / 100;
+    const pr = Math.round(Math.max(0, Number(item.pr ?? item.purchaseRate) || 0) * 100) / 100;
     const s = Math.max(0, Math.floor(Number(item.s) || 0));
     const r = item.r ? 1 : 0;
-    acc.push({ id, n, g, c, p, s, r });
+    acc.push({ id, n, g, c, p, pr, s, r });
     return acc;
   }, []);
 }

@@ -23,6 +23,7 @@ export default async function handler(req, res) {
       if (authed) {
         return sendJson(res, 200, {
           upd: store.upd,
+          updAt: store.updAt || store.upd,
           rev: store.rev,
           inv: store.inv,
           revs: store.revs
@@ -30,6 +31,7 @@ export default async function handler(req, res) {
       }
       return sendJson(res, 200, {
         upd: store.upd,
+        updAt: store.updAt || store.upd,
         rev: store.rev,
         inv: store.inv
       });
@@ -63,16 +65,19 @@ export default async function handler(req, res) {
       }
       const cleanInv = sanitizeInv(body.inv);
       const today = istToday();
+      const nowIso = new Date().toISOString();
       const nextRev = (Number(store.rev) || 0) + 1;
       const revEntry = makeRevision(nextRev, cleanInv, today, body.note);
       store.inv = cleanInv;
       store.upd = today;
+      store.updAt = nowIso;
       store.rev = nextRev;
       store.revs = trimRevisions([revEntry, ...(store.revs || [])]);
       await writeStore(store);
       return sendJson(res, 200, {
         ok: true,
         upd: store.upd,
+        updAt: store.updAt,
         rev: store.rev,
         inv: store.inv,
         revs: store.revs
@@ -86,6 +91,7 @@ export default async function handler(req, res) {
       }
       const cleanInv = sanitizeInv(target.inv);
       const today = istToday();
+      const nowIso = new Date().toISOString();
       const nextRev = (Number(store.rev) || 0) + 1;
       const revEntry = makeRevision(
         nextRev,
@@ -95,12 +101,14 @@ export default async function handler(req, res) {
       );
       store.inv = cleanInv;
       store.upd = today;
+      store.updAt = nowIso;
       store.rev = nextRev;
       store.revs = trimRevisions([revEntry, ...(store.revs || [])]);
       await writeStore(store);
       return sendJson(res, 200, {
         ok: true,
         upd: store.upd,
+        updAt: store.updAt,
         rev: store.rev,
         inv: store.inv,
         revs: store.revs
