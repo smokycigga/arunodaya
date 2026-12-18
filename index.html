@@ -199,7 +199,7 @@ async function ensureXLSX(){
   if(window.XLSX)return window.XLSX;
   await new Promise((res,rej)=>{
     const s=document.createElement('script');
-    s.src='./xlsx.core.min.js';
+    s.src=location.protocol.startsWith('http')?'/xlsx.core.min.js':'./xlsx.core.min.js';
     s.onload=()=>window.XLSX?res():rej(new Error('Excel library unavailable'));
     s.onerror=()=>rej(new Error('Could not load xlsx.core.min.js'));
     document.head.appendChild(s);
@@ -770,8 +770,10 @@ const triggerHero=()=>{
   cu();
 };
 
+const getRouteKey=()=>location.hash?location.hash.slice(1):location.protocol.startsWith('http')?location.pathname.replace(/^\/+|\/+$/g,''):'';
+
 const route=()=>{
-  const h=location.hash.slice(1);
+  const h=getRouteKey();
   if(h=='admin'){curRoute='admin';scrollTo(0,0);return admin();}
   const r=h in R?h:'';
   const changed=curRoute!==null&&curRoute!==r;
@@ -792,9 +794,17 @@ const route=()=>{
 };
 
 addEventListener('hashchange',route);
+addEventListener('popstate',route);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mob-drawer.open')){setMenu(false);$('#mob-btn')?.focus()}});
 document.addEventListener('click',async e=>{
   if($('#mob-drawer.open')&&!e.target.closest('#hdr'))setMenu(false);
+  const navA=e.target.closest('a[href^="#"]');
+  if(navA&&location.protocol.startsWith('http')&&location.pathname!=='/'){
+    e.preventDefault();
+    history.pushState(null,'','/'+navA.getAttribute('href'));
+    route();
+    return;
+  }
   const cpBtn=e.target.closest('[data-cp]');
   if(cpBtn){
     const txt=cpBtn.dataset.cp;
@@ -819,7 +829,7 @@ function initIntro(){
   const el=$('#intro');if(!el)return;const app=$('#app'),root=document.documentElement;
   let skyRaf=0;
   const done=()=>{cancelAnimationFrame(skyRaf);el.remove();root.classList.remove('intro-on');if(app)app.inert=false};
-  if(location.hash=='#admin'||matchMedia('(prefers-reduced-motion:reduce)').matches){done();return}
+  if(getRouteKey()==='admin'||matchMedia('(prefers-reduced-motion:reduce)').matches){done();return}
   if(app)app.inert=true;
   const cv=el.querySelector('.in-stars-cv');
   if(cv){
