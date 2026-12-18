@@ -2,12 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/admin", "destination": "/index.html" },
-    { "source": "/admin/", "destination": "/index.html" },
-    { "source": "/medicines", "destination": "/index.html" },
-    { "source": "/contact", "destination": "/index.html" },
-    { "source": "/license-details", "destination": "/index.html" },
-    { "source": "/registered-pharmacists", "destination": "/index.html" }
+    { "source": "/admin", "destination": "/" },
+    { "source": "/admin/", "destination": "/" },
+    { "source": "/medicines", "destination": "/" },
+    { "source": "/contact", "destination": "/" },
+    { "source": "/license-details", "destination": "/" },
+    { "source": "/registered-pharmacists", "destination": "/" }
   ],
   "headers": [
     {
